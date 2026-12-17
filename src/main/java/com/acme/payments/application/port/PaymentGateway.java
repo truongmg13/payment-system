@@ -18,7 +18,7 @@ public interface PaymentGateway {
 
     CaptureResult capture(CaptureRequest request);
 
-    record AuthorizationRequest(PaymentId paymentId, Money money, String idempotencyKey) {}
+    record AuthorizationRequest(PaymentId paymentId, Money amount, String idempotencyKey) {}
 
     sealed interface AuthorizationResult {
         record Approved(String pspReference) implements AuthorizationResult {}
@@ -29,7 +29,7 @@ public interface PaymentGateway {
         record Unknown(String reason) implements AuthorizationResult {}
     }
 
-    record CaptureRequest(PaymentId paymentId, String pspReference, Money money, String idempotencyKey) {}
+    record CaptureRequest(PaymentId paymentId, String pspReference, Money amount, String idempotencyKey) {}
 
     sealed interface CaptureResult {
         record Captured() implements CaptureResult {}
