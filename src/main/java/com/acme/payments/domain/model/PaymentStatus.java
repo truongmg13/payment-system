@@ -4,15 +4,23 @@ package com.acme.payments.domain.model;
  * Lifecycle of a payment.
  *
  * <pre>
- *     CREATED -- authorize --> AUTHORIZED -- capture --> CAPTURED
- *        '                         '
- *        ' -- fail --> FAILED      ' -- void --> VOIDED
+ * from                     action                  to
+ * CREATED                  authorize               AUTHORIZED
+ * CREATED                  fail                    FAILED
+ * CREATED                  PSP outcome unknown     PENDING_CONFIRMATION
+ * PENDING_CONFIRMATION     authorize               AUTHORIZED
+ * PENDING_CONFIRMATION     fail                    FAILED
+ * AUTHORIZED               capture                 CAPTURED
+ * AUTHORIZED               void                    VOIDED
  * </pre>
  *
+ * PENDING_CONFIRMATION means we asked the PSP to authorize but never learned the outcome
+ * (timeout, connection reset). It is NOT a failure: the PSP may have approved the payment.
  * CAPTURED, FAILED and VOIDED are terminal states (refunds will be added in a later step)
  */
 public enum PaymentStatus {
     CREATED,
+    PENDING_CONFIRMATION,
     AUTHORIZED,
     CAPTURED,
     FAILED,
@@ -22,4 +30,8 @@ public enum PaymentStatus {
         return this == CAPTURED || this == FAILED || this == VOIDED;
     }
 
+    /** True while the PSP's authorization decision is still to be recorded. */
+    public boolean isWaitingAuthorization() {
+        return this == CREATED || this == PENDING_CONFIRMATION;
+    }
 }

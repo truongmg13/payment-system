@@ -62,17 +62,24 @@ public class Payment {
     // --- behavior --------------
 
     public void authorize(String pspReference, Instant now) {
-        requireStatus(PaymentStatus.CREATED, "authorize");
+        requireAwaitingAuthorization("authorize");
         this.pspReference = pspReference;
         transitionTo(PaymentStatus.AUTHORIZED, now);
         pendingEvents.add(new PaymentAuthorized(id, pspReference, now));
     }
 
     public void fail(String reason, Instant now) {
-        requireStatus(PaymentStatus.CREATED, "fail");
+        requireAwaitingAuthorization("fail");
         this.failureReason = reason;
         transitionTo(PaymentStatus.FAILED, now);
         pendingEvents.add(new PaymentAuthorizationFailed(id, reason, now));
+    }
+
+    /** The PSP call ended without an answer: the payment may or may not have been authorized */
+    public void markPendingConfirmation(Instant now) {
+        requireStatus(PaymentStatus.AUTHORIZED, "mark as pending confirmation");
+        transitionTo(PaymentStatus.PENDING_CONFIRMATION, now);
+        pendingEvents.add(new PaymentOutcomeUncertain(id, now));
     }
 
     public void capture(Instant now) {
@@ -95,12 +102,12 @@ public class Payment {
     }
 
     // --- getters ----------------
+
     public PaymentId id() { return id; }
     public String merchantId() { return merchantId; }
     public Money amount() {
         return amount;
     }
-
     public Instant createdAt() {
         return createdAt;
     }
@@ -125,10 +132,16 @@ public class Payment {
         return version;
     }
 
-    // --- internals -------
 
+    // --- internals -------
     private void requireStatus(PaymentStatus expected, String action) {
         if (status != expected)  {
+            throw new InvalidPaymentStateException(status, action);
+        }
+    }
+
+    private void requireAwaitingAuthorization(String action) {
+        if (!status.isWaitingAuthorization()) {
             throw new InvalidPaymentStateException(status, action);
         }
     }
