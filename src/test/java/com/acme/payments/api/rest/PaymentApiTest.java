@@ -18,6 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.*;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -116,6 +117,58 @@ class PaymentApiTest {
         String key = unique("k");
 
         mvc.perform(createRequest(merchant, key, BODY)).andExpect(status().isCreated());
+
+        mvc.perform(createRequest(merchant, key, """
+                        {"amountMinor": 1250, "currency": "eur"}"""))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Idempotent-Replayed", "true"));
+    }
+
+    @Test
+    void missingIdempotencyKeyIsRejected() throws Exception {
+        mvc.perform(post("/payments")
+                .header("X-Merchant-Id", unique("m"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(BODY))
+                .andExpect(status().isBadRequest());
+
+    }
+
+    @Test
+    void invalidBodyIsRejectedAndStoresNothing() throws Exception {
+        String merchant = unique("m");
+        String key = unique("k");
+
+        mvc.perform(createRequest(merchant, key, """
+                        {"amountMinor": 0, "currency": "EUR"}"""))
+                .andExpect(status().isBadRequest());
+        mvc.perform(createRequest(merchant, key, """
+                        {"amountMinor": 100, "currency": "EU"}"""))
+                .andExpect(status().isBadRequest());
+        mvc.perform(createRequest(merchant, key, """
+                        {"amountMinor": 100, "currency": "XYZ"}"""))
+                .andExpect(status().isBadRequest());
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM payment WHERE merchant_id = ?", Integer.class, merchant))
+                .isEqualTo(0);
+    }
+
+    @Test
+    void fetchesAPaymentOfTheSameMerchantOnly() throws Exception {
+        String merchant = unique("m");
+        String id = idFrom(mvc.perform(createRequest(merchant, unique("k"), BODY))
+                .andExpect(status().isCreated())
+                .andReturn());
+
+        mvc.perform(get("/payments/" + id).header("X-Merchant-Id", merchant))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is(id)));
+        mvc.perform(get("/payments/" + id).header("X-Merchant-Id", "other"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/payments/" + UUID.randomUUID()).header("X-Merchant-Id", merchant))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/payments/not-a-uuid").header("X-Merchant-Id", merchant))
+                .andExpect(status().isBadRequest());
     }
 
 }
