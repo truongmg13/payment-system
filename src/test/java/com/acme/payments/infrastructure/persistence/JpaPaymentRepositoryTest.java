@@ -79,6 +79,17 @@ class JpaPaymentRepositoryTest {
     }
 
     @Test
+    void persistsPendingConfirmationStatus() {
+        Payment payment = newPayment();
+        payment.markPendingConfirmation(T1);
+
+        repository.save(payment);
+
+        assertThat(repository.findById(payment.id()).orElseThrow().status())
+                .isEqualTo(PaymentStatus.PENDING_CONFIRMATION);
+    }
+
+    @Test
     void persistsFailureReason() {
         Payment payment = newPayment();
         payment.fail("card_declined", T1);

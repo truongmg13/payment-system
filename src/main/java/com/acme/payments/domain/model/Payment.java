@@ -77,7 +77,7 @@ public class Payment {
 
     /** The PSP call ended without an answer: the payment may or may not have been authorized */
     public void markPendingConfirmation(Instant now) {
-        requireStatus(PaymentStatus.AUTHORIZED, "mark as pending confirmation");
+        requireStatus(PaymentStatus.CREATED, "mark as pending confirmation");
         transitionTo(PaymentStatus.PENDING_CONFIRMATION, now);
         pendingEvents.add(new PaymentOutcomeUncertain(id, now));
     }
