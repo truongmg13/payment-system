@@ -5,7 +5,7 @@ import com.acme.payments.domain.PaymentId;
 /** Lost a race: another request stored the same (merchant, idempotency-key) first. */
 public class PspUnavailableException extends RuntimeException {
 
-    public PspUnavailableException(PaymentId id) {
+    public PspUnavailableException(String action, PaymentId id) {
         super("Payment %s not found".formatted(id));
     }
 }

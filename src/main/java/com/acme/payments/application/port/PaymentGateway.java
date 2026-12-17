@@ -34,7 +34,7 @@ public interface PaymentGateway {
     sealed interface CaptureResult {
         record Captured() implements CaptureResult {}
 
-        record Rejected() implements CaptureResult {}
+        record Rejected(String reason) implements CaptureResult {}
 
         /** No answer from the PSP: the capture may or may not have happened */
         record Unknown(String reason) implements CaptureResult {}
