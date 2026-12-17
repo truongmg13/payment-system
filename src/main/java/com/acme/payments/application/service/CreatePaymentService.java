@@ -46,7 +46,7 @@ public class CreatePaymentService {
             return tx.execute(status -> createOrReplay(command));
         } catch (IdempotencyRecordAlreadyExistsException lostRace) {
             return tx.execute(status -> replay(command))
-                    .orElseThrow(() -> lostRace);
+                    .orElseThrow(() -> new IllegalStateException("Idempotency record vanished after a lost race", lostRace));
         }
     }
 
@@ -57,7 +57,7 @@ public class CreatePaymentService {
         }
 
         var now = clock.instant();
-        Payment payment = Payment.create(PaymentId.newId(), command.merchantId(), Money.of(command.amountMinor(), command.currency().trim().toUpperCase()), now);
+        Payment payment = Payment.create(PaymentId.newId(), command.merchantId(), Money.of(command.amountMinor(), command.currency()), now);
         payments.save(payment);
         idempotencyStore.save(new IdempotencyRecord(command.merchantId(), command.idempotencyKey(), command.requestFingerprint(), payment.id(), now));
         // Domain events stay on the aggregate for now;
