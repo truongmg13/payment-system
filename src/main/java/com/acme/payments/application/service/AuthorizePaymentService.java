@@ -6,13 +6,13 @@ import com.acme.payments.domain.exception.InvalidPaymentStateException;
 import com.acme.payments.domain.model.Payment;
 import com.acme.payments.domain.model.PaymentStatus;
 import com.acme.payments.domain.model.port.PaymentRepository;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 
-import static com.acme.payments.application.port.PaymentGateway.*;
+import static com.acme.payments.application.port.PaymentGateway.AuthorizationRequest;
+import static com.acme.payments.application.port.PaymentGateway.AuthorizationResult;
 
 /**
  * Ask the PSP to authorize a payment and records the answer

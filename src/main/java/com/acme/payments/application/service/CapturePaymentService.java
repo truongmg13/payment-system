@@ -8,13 +8,13 @@ import com.acme.payments.domain.exception.InvalidPaymentStateException;
 import com.acme.payments.domain.model.Payment;
 import com.acme.payments.domain.model.PaymentStatus;
 import com.acme.payments.domain.model.port.PaymentRepository;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 
-import static com.acme.payments.application.port.PaymentGateway.*;
+import static com.acme.payments.application.port.PaymentGateway.CaptureRequest;
+import static com.acme.payments.application.port.PaymentGateway.CaptureResult;
 
 /**
  * Captures an authorized payment. Same three-step shape as {@link AuthorizePaymentService}:
