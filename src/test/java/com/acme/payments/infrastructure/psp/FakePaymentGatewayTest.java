@@ -1,14 +1,11 @@
 package com.acme.payments.infrastructure.psp;
 
-import com.acme.payments.application.port.PaymentGateway;
-import com.acme.payments.application.port.PaymentGateway.AuthorizationRequest;
+import com.acme.payments.application.port.PaymentGateway.*;
 import com.acme.payments.domain.PaymentId;
 import com.acme.payments.domain.model.Money;
 import org.junit.jupiter.api.Test;
 
-import static com.acme.payments.application.port.PaymentGateway.*;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The safety of "retry after an unknown outcome" rests on the PSP deduplicating by
