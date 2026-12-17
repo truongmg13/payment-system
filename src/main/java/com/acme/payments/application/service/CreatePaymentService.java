@@ -10,9 +10,7 @@ import com.acme.payments.domain.PaymentId;
 import com.acme.payments.domain.model.Money;
 import com.acme.payments.domain.model.Payment;
 import com.acme.payments.domain.model.port.PaymentRepository;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;

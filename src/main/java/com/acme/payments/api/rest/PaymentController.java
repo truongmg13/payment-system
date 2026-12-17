@@ -2,12 +2,15 @@ package com.acme.payments.api.rest;
 
 import com.acme.payments.application.command.CreatePaymentCommand;
 import com.acme.payments.application.command.CreatePaymentResult;
+import com.acme.payments.application.service.AuthorizePaymentService;
+import com.acme.payments.application.service.CapturePaymentService;
 import com.acme.payments.application.service.CreatePaymentService;
 import com.acme.payments.application.service.GetPaymentService;
 import com.acme.payments.domain.PaymentId;
+import com.acme.payments.domain.model.Payment;
+import com.acme.payments.domain.model.PaymentStatus;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,10 +30,14 @@ class PaymentController {
 
     private final CreatePaymentService createPayment;
     private final GetPaymentService getPayment;
+    private final AuthorizePaymentService authorizePayment;
+    private final CapturePaymentService capturePayment;
 
-    PaymentController(CreatePaymentService createPayment, GetPaymentService getPayment) {
+    PaymentController(CreatePaymentService createPayment, GetPaymentService getPayment, AuthorizePaymentService authorizePayment, CapturePaymentService capturePayment) {
         this.createPayment = createPayment;
         this.getPayment = getPayment;
+        this.authorizePayment = authorizePayment;
+        this.capturePayment = capturePayment;
     }
 
     /** 201 for a new payment, 200 + Idempotent-Replayed: true when the key was already used. */
@@ -58,5 +65,27 @@ class PaymentController {
             @RequestHeader(MERCHANT_ID) String merchantId,
             @PathVariable String id) {
         return PaymentResponse.from(getPayment.get(merchantId, PaymentId.of(id)));
+    }
+
+    /**
+     * 200 with the payment (AUTHORIZED or FAILED when the PSP declined), or 202 when the PSP
+     * did not answer (PENDING_CONFIRMATION). Safe to repeat: it never authorizes twice.
+     */
+    @PostMapping("/{id}/authorize")
+    ResponseEntity<PaymentResponse> authorize(
+            @RequestHeader(MERCHANT_ID) String merchantId,
+            @PathVariable String id) {
+        Payment payment = authorizePayment.authorize(merchantId, PaymentId.of(id));
+        HttpStatus status = payment.status() == PaymentStatus.PENDING_CONFIRMATION
+                ? HttpStatus.ACCEPTED : HttpStatus.OK;
+        return ResponseEntity.status(status).body(PaymentResponse.from(payment));
+    }
+
+    /** Safe to repeat: it never captures twice. 504 means "outcome unknown, retry" */
+    @PostMapping("/{id}/capture")
+    PaymentResponse capture(
+            @RequestHeader(MERCHANT_ID) String merchantId,
+            @PathVariable String id) {
+        return PaymentResponse.from(capturePayment.capture(merchantId, PaymentId.of(id)));
     }
 }
