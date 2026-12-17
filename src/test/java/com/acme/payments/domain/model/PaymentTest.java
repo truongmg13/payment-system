@@ -106,6 +106,50 @@ class PaymentTest {
     }
 
     @Test
+    void unknownPspOutcomeMovesToPendingConfirmation() {
+        Payment p = newPayment();
+        p.pullEvents();
+
+        p.markPendingConfirmation(T1);
+
+        assertThat(p.status()).isEqualTo(PaymentStatus.PENDING_CONFIRMATION);
+        assertThat(p.status().isTerminal()).isFalse();
+        assertThat(p.pullEvents()).singleElement().isInstanceOf(PaymentOutcomeUncertain.class);
+    }
+
+    @Test
+    void pendingConfirmationCanStillBeAuthorizedOrFailed() {
+        Payment toAuthorize = newPayment();
+        toAuthorize.markPendingConfirmation(T1);
+        toAuthorize.authorize("psp-7", T1.plusSeconds(1));
+        assertThat(toAuthorize.status()).isEqualTo(PaymentStatus.AUTHORIZED);
+        assertThat(toAuthorize.pspReference()).isEqualTo("psp-7");
+
+        Payment toFail = newPayment();
+        toFail.markPendingConfirmation(T1);
+        toFail.fail("declined", T1.plusSeconds(1));
+        assertThat(toFail.status()).isEqualTo(PaymentStatus.FAILED);
+    }
+
+    @Test
+    void pendingConfirmationCannotBeCapturedVoidedOrMarkedPendingAgain() {
+        Payment p = newPayment();
+        p.markPendingConfirmation(T1);
+
+        assertThatThrownBy(() -> p.capture(T1.plusSeconds(1))).isInstanceOf(InvalidPaymentStateException.class);
+        assertThatThrownBy(() -> p.voidAuthorization(T1.plusSeconds(1))).isInstanceOf(InvalidPaymentStateException.class);
+        assertThatThrownBy(() -> p.markPendingConfirmation(T1.plusSeconds(1))).isInstanceOf(InvalidPaymentStateException.class);
+    }
+
+    @Test
+    void cannotMarkAnAuthorizedPaymentAsPending() {
+        Payment p = authorizedPayment();
+
+        assertThatThrownBy(() -> p.markPendingConfirmation(T1.plusSeconds(1)))
+                .isInstanceOf(InvalidPaymentStateException.class);
+    }
+
+    @Test
     void terminalStatesRejectAllTransitions() {
         Payment captured = authorizedPayment();
         captured.capture(T1);

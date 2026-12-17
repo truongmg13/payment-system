@@ -19,9 +19,13 @@ public sealed interface PaymentEvent {
     record PaymentAuthorizationFailed(PaymentId paymentId, String reason, Instant occurredAt)
             implements PaymentEvent {}
 
+    record PaymentOutcomeUncertain(PaymentId paymentId, Instant occurredAt)
+            implements PaymentEvent {}
+
     record PaymentCaptured(PaymentId paymentId, Instant occurredAt)
             implements PaymentEvent {}
 
     record PaymentVoided(PaymentId paymentId, Instant occurredAt)
             implements PaymentEvent {}
+
 }

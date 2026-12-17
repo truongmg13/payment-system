@@ -10,6 +10,8 @@ public record PaymentResponse(
         long amountMinor,
         String currency,
         String status,
+        String pspReference,
+        String failureReason,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -21,6 +23,8 @@ public record PaymentResponse(
                 p.amount().amountMinor(),
                 p.amount().currency().getCurrencyCode(),
                 p.status().name(),
+                p.pspReference(),
+                p.failureReason(),
                 p.createdAt(),
                 p.updatedAt()
         );
