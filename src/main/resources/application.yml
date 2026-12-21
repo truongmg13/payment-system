@@ -14,3 +14,10 @@ spring:
       ddl-auto: validate    # schema is owned by Flyway, Hibernate only checks it
   flyway:
     enabled: true
+
+payments:
+  outbox:
+    relay:
+      enabled: true
+      poll-interval: 500ms
+      batch-size: 50

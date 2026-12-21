@@ -67,6 +67,9 @@ class CreatePaymentConcurrencyTest {
                 .isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM idempotency_key WHERE merchant_id = ?", Integer.class, merchant))
                 .isEqualTo(1);
+        // The losers rolled back, and their events went with them: one payment, one event.
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM outbox_event WHERE aggregate_id = ?",
+                Integer.class, results.getFirst().payment().id().value())).isEqualTo(1);
     }
 
 }

@@ -60,7 +60,6 @@ public class CreatePaymentService {
         Payment payment = Payment.create(PaymentId.newId(), command.merchantId(), Money.of(command.amountMinor(), command.currency()), now);
         payments.save(payment);
         idempotencyStore.save(new IdempotencyRecord(command.merchantId(), command.idempotencyKey(), command.requestFingerprint(), payment.id(), now));
-        // Domain events stay on the aggregate for now;
         return new CreatePaymentResult(payment, false);
     }
 

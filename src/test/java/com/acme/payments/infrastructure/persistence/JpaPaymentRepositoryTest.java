@@ -6,7 +6,7 @@ import com.acme.payments.domain.model.Money;
 import com.acme.payments.domain.model.Payment;
 import com.acme.payments.domain.model.PaymentStatus;
 import com.acme.payments.domain.model.port.PaymentRepository;
-import org.assertj.core.api.Assertions;
+import com.acme.payments.infrastructure.outbox.OutboxWriter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -20,12 +20,11 @@ import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Run against the Flyway-migrated H2 (PostgreSQL mode) database from application.yml */
 @DataJpaTest
 @AutoConfigureTestDatabase
-@Import(JpaPaymentRepository.class)
+@Import({JpaPaymentRepository.class, OutboxWriter.class})
 class JpaPaymentRepositoryTest {
 
     public static final Instant T0 = Instant.parse("2023-01-01T00:00:00Z").truncatedTo(ChronoUnit.MILLIS);
