@@ -6,6 +6,7 @@ import com.acme.payments.domain.model.Money;
 import com.acme.payments.domain.model.Payment;
 import com.acme.payments.domain.model.PaymentStatus;
 import com.acme.payments.domain.model.port.PaymentRepository;
+import com.acme.payments.infrastructure.outbox.OutboxWriter;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
@@ -21,9 +22,11 @@ import java.util.Optional;
 class JpaPaymentRepository implements PaymentRepository {
 
     private final SpringDataPaymentRepository jpa;
+    private final OutboxWriter outbox;
 
-    JpaPaymentRepository(SpringDataPaymentRepository jpa) {
+    JpaPaymentRepository(SpringDataPaymentRepository jpa, OutboxWriter outbox) {
         this.jpa = jpa;
+        this.outbox = outbox;
     }
 
     @Override
@@ -39,6 +42,9 @@ class JpaPaymentRepository implements PaymentRepository {
                     .orElseGet(() -> toNewEntity(payment));
 
             jpa.saveAndFlush(entity);
+            // After the aggregate row is written (and locked): events of one payment get their
+            // outbox sequence numbers in the same order as its state changes
+            outbox.append(payment.pullEvents());
         } catch (OptimisticLockingFailureException e) {
             throw new ConcurrentPaymentModificationException(payment.id());
         }

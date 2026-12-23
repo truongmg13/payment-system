@@ -11,7 +11,9 @@ public interface PaymentRepository {
     Optional<Payment> findById(PaymentId id);
 
     /**
-     * Inserts a new payment or updates an existing one.
+     * Inserts a new payment or updates an existing one, and atomically records the domain
+     * events the aggregate has collected ({@link Payment#pullEvents()}) for publication.
+     * Must be called inside a transaction.
      *
      * @throws com.acme.payments.domain.exception.ConcurrentPaymentModificationException
      * if the stored payment changed since it was loaded (optimistic locking).

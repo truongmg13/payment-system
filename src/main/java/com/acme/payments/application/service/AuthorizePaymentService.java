@@ -81,7 +81,6 @@ public class AuthorizePaymentService {
         }
 
         payments.save(payment);
-        // Domain events stay on the aggregate for now; step 5 stores them in the outbox here;
         return payment;
     }
 
