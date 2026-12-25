@@ -10,6 +10,9 @@ public interface PaymentRepository {
 
     Optional<Payment> findById(PaymentId id);
 
+    /** The payment that holds the refund created with this (merchant, Idempotency-Key), if any */
+    Optional<Payment> findByRefundKey(String merchantId, String idempotencyKey);
+
     /**
      * Inserts a new payment or updates an existing one, and atomically records the domain
      * events the aggregate has collected ({@link Payment#pullEvents()}) for publication.
