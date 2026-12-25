@@ -29,9 +29,15 @@ class FakePaymentGateway implements PaymentGateway {
     static final long AUTH_TIMEOUT_AMOUNT = 408;
     static final long CAPTURE_REJECTED_AMOUNT = 403;
     static final long CAPTURE_TIMEOUT_AMOUNT = 504;
+    static final long VOID_REJECTED_AMOUNT = 409;
+    static final long VOID_TIMEOUT_AMOUNT = 524;
+    static final long REFUND_REJECTED_AMOUNT = 403;
+    static final long REFUND_TIMEOUT_AMOUNT = 504;
 
     private final Map<String, AuthorizationResult> authorizations = new ConcurrentHashMap<>();
     private final Map<String, CaptureResult> captures = new ConcurrentHashMap<>();
+    private final Map<String, CancelResult> cancellations = new ConcurrentHashMap<>();
+    private final Map<String, RefundResult> refunds = new ConcurrentHashMap<>();
     private final Set<String> responseAlreadyLost = ConcurrentHashMap.newKeySet();
 
     @Override
@@ -56,6 +62,34 @@ class FakePaymentGateway implements PaymentGateway {
                         : new CaptureResult.Captured());
         if (amount == CAPTURE_TIMEOUT_AMOUNT && responseAlreadyLost.add(request.idempotencyKey())) {
             return new CaptureResult.Unknown("timeout");
+        }
+        return stored;
+    }
+
+    @Override
+    public CancelResult cancel(CancelRequest request) {
+        long amount = request.amount().amountMinor();
+        CancelResult stored = cancellations.computeIfAbsent(request.idempotencyKey(),
+                key -> amount == VOID_REJECTED_AMOUNT
+                        ? new CancelResult.Rejected("void_not_allowed")
+                        : new CancelResult.Cancelled());
+
+        if (amount == VOID_TIMEOUT_AMOUNT && responseAlreadyLost.add(request.idempotencyKey())) {
+            return new CancelResult.Unknown("timeout");
+        }
+        return stored;
+    }
+
+    @Override
+    public RefundResult refund(RefundRequest request) {
+        long amount = request.amount().amountMinor();
+        RefundResult stored = refunds.computeIfAbsent(request.idempotencyKey(),
+                key -> amount == REFUND_REJECTED_AMOUNT
+                        ? new RefundResult.Rejected("refund_not_allowed")
+                        : new RefundResult.Refunded());
+
+        if (amount == REFUND_TIMEOUT_AMOUNT && responseAlreadyLost.add(request.idempotencyKey())) {
+            return new RefundResult.Unknown("timeout");
         }
         return stored;
     }
