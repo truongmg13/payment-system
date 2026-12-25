@@ -23,15 +23,22 @@ public enum PaymentStatus {
     PENDING_CONFIRMATION,
     AUTHORIZED,
     CAPTURED,
+    PARTIALLY_REFUNDED,
+    REFUNDED,
     FAILED,
     VOIDED;
 
     public boolean isTerminal() {
-        return this == CAPTURED || this == FAILED || this == VOIDED;
+        return this == REFUNDED || this == FAILED || this == VOIDED;
     }
 
     /** True while the PSP's authorization decision is still to be recorded. */
     public boolean isWaitingAuthorization() {
         return this == CREATED || this == PENDING_CONFIRMATION;
+    }
+
+    /** True when money has been captured and part of it may still be returned */
+    public boolean isRefundable() {
+        return this == CAPTURED || this == PARTIALLY_REFUNDED;
     }
 }

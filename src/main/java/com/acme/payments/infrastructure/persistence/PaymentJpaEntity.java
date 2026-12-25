@@ -3,6 +3,8 @@ package com.acme.payments.infrastructure.persistence;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /** Persistence model. Kept separate from the domain {@code Payment} on purpose */
@@ -37,6 +39,17 @@ class PaymentJpaEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** Running totals kept on the payment row */
+    @Column(name = "refunded_minor", nullable = false)
+    private long refundedMinor;
+
+    @Column(name = "refund_pending_minor", nullable = false)
+    private long refundPendingMinor;
+
+    @OneToMany(mappedBy = "payment", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OrderBy("createdAt ASC, id ASC")
+    private List<RefundJpaEntity> refunds = new ArrayList<>();
+
     /** Managed by Hibernate: incremented on every update, checked on write */
     @Version
     private long version;
@@ -58,11 +71,19 @@ class PaymentJpaEntity {
     }
 
     /** Copies the fields that can change after creation. */
-    void applyMutableState(String status, String pspReference, String failureReason, Instant updatedAt) {
+    void applyMutableState(String status, String pspReference, String failureReason,
+                           long refundedMinor, long refundPendingMinor, Instant updatedAt) {
         this.status = status;
         this.pspReference = pspReference;
         this.failureReason = failureReason;
         this.updatedAt = updatedAt;
+        this.refundedMinor = refundedMinor;
+        this.refundPendingMinor = refundPendingMinor;
+    }
+
+    void addRefund(RefundJpaEntity refund) {
+        refund.attachTo(this);
+        refunds.add(refund);
     }
 
     UUID getId() { return id; }
@@ -75,5 +96,6 @@ class PaymentJpaEntity {
     Instant getCreatedAt() { return createdAt; }
     Instant getUpdatedAt() { return updatedAt; }
     Long getVersion() { return version; }
+    List<RefundJpaEntity> getRefunds() { return refunds; }
 
 }
