@@ -1,10 +1,13 @@
 package com.acme.payments.api.rest;
 
 import com.acme.payments.application.exception.IdempotencyKeyReusedException;
-import com.acme.payments.application.exception.PspRejectedException;
 import com.acme.payments.application.exception.PaymentNotFoundException;
+import com.acme.payments.application.exception.PspRejectedException;
 import com.acme.payments.application.exception.PspUnavailableException;
+import com.acme.payments.domain.exception.ConcurrentPaymentModificationException;
 import com.acme.payments.domain.exception.InvalidPaymentStateException;
+import com.acme.payments.domain.exception.InvalidRefundStateException;
+import com.acme.payments.domain.exception.RefundExceedsRefundableAmountException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -28,9 +31,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "Payment not found", e.getMessage());
     }
 
+    /** The title names the operation: "Capture rejected", "Void rejected" */
     @ExceptionHandler(PspRejectedException.class)
-    ProblemDetail captureRejected(PspRejectedException e) {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Capture rejected", e.getMessage());
+    ProblemDetail pspRejected(PspRejectedException e) {
+        String operation = e.operation().substring(0, 1).toUpperCase() + e.operation().substring(1);
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, operation + " rejected", e.getMessage());
+    }
+
+    @ExceptionHandler(RefundExceedsRefundableAmountException.class)
+    ProblemDetail refundTooLarge(RefundExceedsRefundableAmountException e) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Refund exceeds refundable amount", e.getMessage());
     }
 
     @ExceptionHandler(PspUnavailableException.class)
@@ -38,7 +48,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.GATEWAY_TIMEOUT, "PSP did not answer", e.getMessage());
     }
 
-    @ExceptionHandler(InvalidPaymentStateException.class)
+    @ExceptionHandler({InvalidPaymentStateException.class, InvalidRefundStateException.class, ConcurrentPaymentModificationException.class})
     ProblemDetail conflict(RuntimeException e) {
         return problem(HttpStatus.CONFLICT, "Payment state conflict", e.getMessage());
     }

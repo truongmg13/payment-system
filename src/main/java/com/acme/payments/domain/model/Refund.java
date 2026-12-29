@@ -35,7 +35,7 @@ public class Refund {
         this.status = Objects.requireNonNull(status, "status");
         this.failureReason = failureReason;
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
-        this.updatedAt = Objects.requireNonNull(createdAt, "updatedAt");
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
     }
 
     static Refund request(RefundId id, String idempotencyKey, long amountMinor, Instant now) {

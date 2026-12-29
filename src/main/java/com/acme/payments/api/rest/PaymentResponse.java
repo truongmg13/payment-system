@@ -3,6 +3,7 @@ package com.acme.payments.api.rest;
 import com.acme.payments.domain.model.Payment;
 
 import java.time.Instant;
+import java.util.List;
 
 public record PaymentResponse(
         String id,
@@ -12,6 +13,8 @@ public record PaymentResponse(
         String status,
         String pspReference,
         String failureReason,
+        long refundedMinor,
+        List<RefundView> refunds,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -25,6 +28,8 @@ public record PaymentResponse(
                 p.status().name(),
                 p.pspReference(),
                 p.failureReason(),
+                p.refundedMinor(),
+                p.refunds().stream().map(RefundView::from).toList(),
                 p.createdAt(),
                 p.updatedAt()
         );

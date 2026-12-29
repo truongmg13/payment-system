@@ -6,6 +6,7 @@ import com.acme.payments.domain.model.PaymentEvent.*;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -150,7 +151,7 @@ class PaymentTest {
     }
 
     @Test
-    void terminalStatesRejectAllTransitions() {
+    void finishedStatesRejectAllAuthorizationTransitions() {
         Payment captured = authorizedPayment();
         captured.capture(T1);
         Payment failed = newPayment();
@@ -159,8 +160,6 @@ class PaymentTest {
         voided.voidAuthorization(T1);
 
         for (Payment p: List.of(captured, failed, voided)) {
-            assertThat(p.status().isTerminal()).isTrue();
-
             assertThatThrownBy(() -> p.authorize("psp-ref-2", T1)).isInstanceOf(InvalidPaymentStateException.class);
             assertThatThrownBy(() -> p.fail("declined", T1)).isInstanceOf(InvalidPaymentStateException.class);
             assertThatThrownBy(() -> p.capture(T1)).isInstanceOf(InvalidPaymentStateException.class);
@@ -187,12 +186,22 @@ class PaymentTest {
 
         Payment p = Payment.reconstitute(id, "merchant-1",
                 Money.of(1000, "EUR"),
-                PaymentStatus.AUTHORIZED, "psp-ref-1", null, T0, T1, 3L);
+                PaymentStatus.AUTHORIZED, "psp-ref-1", null, List.of(),
+                T0, T1, 3L);
 
         assertThat(p.id()).isEqualTo(id);
         assertThat(p.status()).isEqualTo(PaymentStatus.AUTHORIZED);
         assertThat(p.version()).isEqualTo(3L);
         assertThat(p.pullEvents()).isEmpty();
+    }
+
+    @Test
+    void onlyFailedVoidedAndFullyRefundedAreTerminal() {
+        assertThat(
+                    Arrays.stream(PaymentStatus.values()).filter(PaymentStatus::isTerminal)
+            ).containsExactlyInAnyOrder(PaymentStatus.FAILED, PaymentStatus.VOIDED, PaymentStatus.REFUNDED);
+        assertThat(PaymentStatus.CAPTURED.isRefundable()).isTrue();
+        assertThat(PaymentStatus.PARTIALLY_REFUNDED.isRefundable()).isTrue();
     }
 
 }
