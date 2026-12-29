@@ -41,6 +41,9 @@ class PaymentEventSerializer {
             case PaymentOutcomeUncertain e -> "payment.outcome_uncertain";
             case PaymentCaptured e -> "payment.captured";
             case PaymentVoided e -> "payment.voided";
+            case RefundRequested e -> "payment.refund_requested";
+            case PaymentRefunded e -> "payment.refunded";
+            case RefundFailed e -> "payment.refund_failed";
         };
     }
 
@@ -56,6 +59,19 @@ class PaymentEventSerializer {
             case PaymentOutcomeUncertain e -> {}
             case PaymentCaptured e -> {}
             case PaymentVoided e -> {}
+            case RefundRequested e -> {
+                body.put("refundId", e.refundId().toString());
+                body.put("amountMinor", e.amountMinor());
+            }
+            case PaymentRefunded e -> {
+                body.put("refundId", e.refundId().toString());
+                body.put("amountMinor", e.amountMinor());
+                body.put("totalRefundedMinor", e.totalRefundedMinor());
+            }
+            case RefundFailed e -> {
+                body.put("refundId", e.refundId().toString());
+                body.put("reason", e.reason());
+            }
         }
     }
 }

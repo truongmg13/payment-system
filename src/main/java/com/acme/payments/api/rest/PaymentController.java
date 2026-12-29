@@ -2,13 +2,13 @@ package com.acme.payments.api.rest;
 
 import com.acme.payments.application.command.CreatePaymentCommand;
 import com.acme.payments.application.command.CreatePaymentResult;
-import com.acme.payments.application.service.AuthorizePaymentService;
-import com.acme.payments.application.service.CapturePaymentService;
-import com.acme.payments.application.service.CreatePaymentService;
-import com.acme.payments.application.service.GetPaymentService;
+import com.acme.payments.application.command.RefundPaymentCommand;
+import com.acme.payments.application.command.RefundPaymentResult;
+import com.acme.payments.application.service.*;
 import com.acme.payments.domain.PaymentId;
 import com.acme.payments.domain.model.Payment;
 import com.acme.payments.domain.model.PaymentStatus;
+import com.acme.payments.domain.model.RefundStatus;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,12 +32,16 @@ class PaymentController {
     private final GetPaymentService getPayment;
     private final AuthorizePaymentService authorizePayment;
     private final CapturePaymentService capturePayment;
+    private final VoidPaymentService voidPayment;
+    private final RefundPaymentService refundPayment;
 
-    PaymentController(CreatePaymentService createPayment, GetPaymentService getPayment, AuthorizePaymentService authorizePayment, CapturePaymentService capturePayment) {
+    PaymentController(CreatePaymentService createPayment, GetPaymentService getPayment, AuthorizePaymentService authorizePayment, CapturePaymentService capturePayment, VoidPaymentService voidPayment, RefundPaymentService refundPayment) {
         this.createPayment = createPayment;
         this.getPayment = getPayment;
         this.authorizePayment = authorizePayment;
         this.capturePayment = capturePayment;
+        this.voidPayment = voidPayment;
+        this.refundPayment = refundPayment;
     }
 
     /** 201 for a new payment, 200 + Idempotent-Replayed: true when the key was already used. */
@@ -88,4 +92,38 @@ class PaymentController {
             @PathVariable String id) {
         return PaymentResponse.from(capturePayment.capture(merchantId, PaymentId.of(id)));
     }
+
+    /** Cancels an authorization. Safe to repeat. 504 means "outcome unknown, retry". */
+    @PostMapping("/{id}/void")
+    PaymentResponse voidPayment(@RequestHeader(MERCHANT_ID) String merchantId, @PathVariable String id) {
+        return PaymentResponse.from(voidPayment.voidPayment(merchantId, PaymentId.of(id)));
+    }
+
+    /**
+     * Refunds part or all of a captured payment; each refund has its own Idempotency-Key.
+     * 201 for a new refund (SUCCEEDED, or FAILED when the PSP refused), 200 + Idempotent-Replayed: true
+     * for a repeated key, 202 when the PSP did not answer: the refund is PENDING, its money is
+     * reserved, and repeating the same request settles it.
+     */
+    @PostMapping("/{id}/refunds")
+    ResponseEntity<RefundResponse> refund(
+            @RequestHeader(MERCHANT_ID) String merchantId,
+            @RequestHeader(IDEMPOTENCY_KEY) String idempotencyKey,
+            @PathVariable String id,
+            @Valid @RequestBody CreateRefundRequest request) {
+
+        RefundPaymentResult result = refundPayment.refund(new RefundPaymentCommand(
+                merchantId, PaymentId.of(id), idempotencyKey, request.amountMinor()
+        ));
+        RefundResponse body = RefundResponse.from(result.payment(), result.refund());
+
+        if (result.refund().status() == RefundStatus.PENDING) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(body);
+        }
+        if (result.replayed()) {
+            return ResponseEntity.ok().header(REPLAYED, "true").body(body);
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
 }
