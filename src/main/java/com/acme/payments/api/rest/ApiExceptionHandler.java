@@ -1,7 +1,7 @@
 package com.acme.payments.api.rest;
 
 import com.acme.payments.application.exception.IdempotencyKeyReusedException;
-import com.acme.payments.application.exception.PaymentCaptureRejectedException;
+import com.acme.payments.application.exception.PspRejectedException;
 import com.acme.payments.application.exception.PaymentNotFoundException;
 import com.acme.payments.application.exception.PspUnavailableException;
 import com.acme.payments.domain.exception.InvalidPaymentStateException;
@@ -28,8 +28,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "Payment not found", e.getMessage());
     }
 
-    @ExceptionHandler(PaymentCaptureRejectedException.class)
-    ProblemDetail captureRejected(PaymentCaptureRejectedException e) {
+    @ExceptionHandler(PspRejectedException.class)
+    ProblemDetail captureRejected(PspRejectedException e) {
         return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Capture rejected", e.getMessage());
     }
 

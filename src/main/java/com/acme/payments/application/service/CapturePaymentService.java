@@ -1,6 +1,6 @@
 package com.acme.payments.application.service;
 
-import com.acme.payments.application.exception.PaymentCaptureRejectedException;
+import com.acme.payments.application.exception.PspRejectedException;
 import com.acme.payments.application.exception.PspUnavailableException;
 import com.acme.payments.application.port.PaymentGateway;
 import com.acme.payments.domain.PaymentId;
@@ -60,7 +60,7 @@ public class CapturePaymentService {
         return switch (result) {
             case CaptureResult.Captured captured ->
                     ConcurrencyRetry.run(() -> tx.execute(status -> recordCapture(merchantId, id)));
-            case CaptureResult.Rejected rejected -> throw new PaymentCaptureRejectedException(id, rejected.reason());
+            case CaptureResult.Rejected rejected -> throw new PspRejectedException("capture", id, rejected.reason());
             case CaptureResult.Unknown unknown -> throw new PspUnavailableException("capture", id);
         };
     }
