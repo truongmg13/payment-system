@@ -3,10 +3,10 @@
 -- (2) every refund change modifies the payment row, which makes optimistic locking
 --     reliably detect two requests that changed the same payment concurrently
 ALTER TABLE payment ADD COLUMN refunded_minor BIGINT NOT NULL DEFAULT 0;
-ALTER TABLE payment ADD COLUMN refunded_pending_minor BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE payment ADD COLUMN refund_pending_minor BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE payment ADD CONSTRAINT ck_payment_refund_totals
-    CHECK (payment.refunded_minor >= 0 AND payment.refunded_pending_minor >= 0
-        AND payment.refunded_minor + payment.refunded_pending_minor <= amount_minor);
+    CHECK (payment.refunded_minor >= 0 AND payment.refund_pending_minor >= 0
+        AND payment.refunded_minor + payment.refund_pending_minor <= amount_minor);
 
 ALTER TABLE payment DROP CONSTRAINT ck_payment_status;
 ALTER TABLE payment ADD CONSTRAINT ck_payment_status
