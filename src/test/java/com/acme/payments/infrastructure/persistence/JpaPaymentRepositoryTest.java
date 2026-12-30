@@ -134,4 +134,15 @@ class JpaPaymentRepositoryTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    // ---- refunds -----------------
+
+    /** A captured payment of 1999 EUR, saved */
+    private Payment savedCapturedPayment() {
+        Payment payment = newPayment();
+        payment.authorize("fake", T1);
+        payment.capture(T1);
+        repository.save(payment);
+        return repository.findById(payment.id()).orElseThrow();
+    }
+
 }
