@@ -11,13 +11,32 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate    # schema is owned by Flyway, Hibernate only checks it
+      ddl-auto: validate                    # schema is owned by Flyway, Hibernate only checks it
   flyway:
     enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all                             # the record must be on all in-sync replicas before we mark it published
+      properties:
+        enable.idempotence: true            # the producer's own entries cannot create duplicates or reorder
+        max.block.ms: 3000                  # give up quickly when broker is unreachable (metadata fetch)
+        request.timeout.ms: 4000
+        delivery.timeout.ms: 8000           # must be >= request.timeout.ms + linger.ms
+        linger.ms: 0
 
 payments:
+  events:
+    publisher: kafka                        # kafka | logging (logging only prints the events)
+    kafka:
+      topic: payments.events
+      send-timeout: 10s                     # keep above delivery.timeout.ms so the outcome is always known
+      create-topic: true                    # create topic at start-up if missing (local convenience)
+      partitions: 3
+      replicas: 1
   outbox:
     relay:
-      enabled: true
+      enabled: true                         # false = do not poll (used by tests)
       poll-interval: 500ms
       batch-size: 50
+
